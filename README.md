@@ -14,6 +14,21 @@
 - Los datos de la demo se regeneran cada noche (servicios, huecos de los próximos días y citas del
   cliente de prueba), así que puedes probar todo sin miedo a romperla.
 
+<p>
+  <img src="docs/inicio.png" width="49%" alt="Portada con el listado de profesionales">
+  <img src="docs/profesional.png" width="49%" alt="Ficha pública de un profesional con servicios y huecos libres por día">
+</p>
+<p>
+  <img src="docs/mis-citas.png" width="49%" alt="Mis citas del cliente: próximas con botón de cancelar y pasadas">
+  <img src="docs/panel.png" width="49%" alt="Panel del profesional: reservas recibidas, servicios y huecos publicados">
+</p>
+
+<sub>Capturas de la app en producción con los usuarios de prueba: portada, ficha pública de un
+profesional, <i>Mis citas</i> del cliente y panel del profesional. En el panel, los huecos con
+reserva no se pueden borrar (R8) y la duración de un servicio no es editable.</sub>
+
+<img src="docs/movil.png" width="260" align="right" alt="Ficha del profesional en el móvil">
+
 
 Turnio conecta a **profesionales** (peluqueros, fisios, profesores…) que publican sus huecos libres
 con **clientes** que los reservan en segundos.
