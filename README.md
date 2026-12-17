@@ -1,11 +1,33 @@
 # Turnio — reservas de citas
 
+[![CI](https://github.com/Vini-cio/turnio-reservas/actions/workflows/ci.yml/badge.svg)](https://github.com/Vini-cio/turnio-reservas/actions/workflows/ci.yml)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+
 ## Demo
 
 - **App en producción:** https://turnio-reservas.vercel.app
 - **Usuarios de prueba** (contraseña `Turnio2026!` en ambos):
   - Profesional: `profesional@turnio-demo.com` → `/panel` (servicios, huecos, reservas recibidas)
   - Cliente: `cliente@turnio-demo.com` → `/mis-citas` (reservar, cancelar)
+- Los datos de la demo se regeneran cada noche (servicios, huecos de los próximos días y citas del
+  cliente de prueba), así que puedes probar todo sin miedo a romperla.
+
+<p>
+  <img src="docs/inicio.png" width="49%" alt="Portada con el listado de profesionales">
+  <img src="docs/profesional.png" width="49%" alt="Ficha pública de un profesional con servicios y huecos libres por día">
+</p>
+<p>
+  <img src="docs/mis-citas.png" width="49%" alt="Mis citas del cliente: próximas con botón de cancelar y pasadas">
+  <img src="docs/panel.png" width="49%" alt="Panel del profesional: reservas recibidas, servicios y huecos publicados">
+</p>
+
+<sub>Capturas de la app en producción con los usuarios de prueba: portada, ficha pública de un
+profesional, <i>Mis citas</i> del cliente y panel del profesional. En el panel, los huecos con
+reserva no se pueden borrar (R8) y la duración de un servicio no es editable.</sub>
+
+<img src="docs/movil.png" width="260" align="right" alt="Ficha del profesional en el móvil">
 
 
 Turnio conecta a **profesionales** (peluqueros, fisios, profesores…) que publican sus huecos libres
@@ -21,6 +43,9 @@ con **clientes** que los reservan en segundos.
 Las reglas de negocio R1–R8 (ver [`CLAUDE.md`](CLAUDE.md)) se comprueban dos veces: en TypeScript
 (`src/lib/rules.ts`, con tests) para dar mensajes claros, y en la base de datos
 (constraints, triggers, RLS y funciones RPC en `supabase/schema.sql`) para que no se puedan saltar.
+Las dos capas tienen tests y la CI los ejecuta en cada cambio: los de la base de datos ejecutan
+`schema.sql` en un PostgreSQL real y prueban cada regla y cada permiso con usuarios distintos
+(profesional, otro profesional, clientes y anónimo).
 
 ## Stack
 
@@ -85,7 +110,14 @@ Requisitos: Node.js 20+ y una cuenta gratuita de [Supabase](https://supabase.com
    Usa **solo** la clave `anon`: la seguridad la da RLS. Nunca pongas otra clave de Supabase en la app.
    Sin estas variables la app compila y arranca, pero las páginas con datos muestran un aviso.
 
-4. **Arranca**
+4. **(Opcional) Datos de demo regenerados cada noche**: si creas los usuarios
+   `profesional@turnio-demo.com` y `cliente@turnio-demo.com`, ejecuta también
+   [`supabase/demo.sql`](supabase/demo.sql) en el *SQL Editor*. Programa con `pg_cron` (actívalo en
+   *Database → Extensions*) una función que cada noche a las 04:00 UTC les devuelve el nombre,
+   borra sus servicios, huecos y reservas y crea huecos nuevos para los próximos 6 días laborables,
+   con dos citas futuras y una pasada para el cliente. No toca a ningún otro usuario.
+
+5. **Arranca**
 
    ```bash
    npm run dev
@@ -111,8 +143,9 @@ Requisitos: Node.js 20+ y una cuenta gratuita de [Supabase](https://supabase.com
 | `npm run build` / `npm start` | Build de producción y servidor |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Genera los tipos de rutas (`next typegen`) y ejecuta `tsc --noEmit` |
-| `npm test` | Tests unitarios (Vitest): reglas R1–R8, formato, zona horaria y traducción de errores |
+| `npm test` | Tests unitarios (Vitest): reglas R1–R8, formato, zona horaria, errores y redirecciones del proxy |
 | `npm run check` | Todo lo anterior: lint + typecheck + test + build (debe estar en verde) |
+| `npm run test:db` | `schema.sql` (dos veces, es idempotente) y `demo.sql` en un PostgreSQL temporal con Docker, y los tests de R1–R8, RLS, permisos y datos de demo. Con `DATABASE_URL` usa esa base de datos (así lo hace la CI) |
 
 ## Estructura
 
@@ -126,6 +159,14 @@ src/
     format.ts, time.ts formato es-ES y conversión de la hora de Madrid
     auth.ts            usuario de la sesión y comprobaciones de rol
     supabase/          cliente de Supabase para el servidor
-  proxy.ts             refresco de la sesión de Supabase
-supabase/schema.sql    tablas, RLS, triggers y funciones RPC
+  proxy.ts             refresco de la sesión y redirección al login de las páginas privadas
+supabase/
+  schema.sql           tablas, RLS, triggers y funciones RPC
+  demo.sql             datos de la demo pública, regenerados cada noche con pg_cron
+  tests/               tests de la base de datos (y lo mínimo de Supabase para ejecutarlos)
+scripts/test-db.sh     ejecuta los tests de la base de datos
 ```
+
+## Licencia
+
+MIT. Autor: **Antony Pineda**.

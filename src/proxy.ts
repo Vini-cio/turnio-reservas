@@ -3,12 +3,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { readSupabaseEnv } from "@/lib/supabase/env";
 
 const PROVIDER_PATH = /^\/p\/([^/]+)\/?$/;
+const PRIVATE_PATH = /^\/(panel|mis-citas)(\/|$)/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Refresca la sesión de Supabase en cada petición. Sin variables de entorno, deja pasar.
  * Un `/p/<id>` con id que no es un uuid se reescribe a una ruta inexistente para responder 404
  * antes de que empiece el streaming (dentro de `<Suspense>` el estado ya sería 200).
+ * Por el mismo motivo, las páginas privadas sin sesión se redirigen aquí al login con un 307
+ * real; la página sigue comprobando sesión y rol (`requirePageUser`).
  */
 export async function proxy(request: NextRequest) {
   const providerId = PROVIDER_PATH.exec(request.nextUrl.pathname)?.[1];
@@ -36,7 +39,15 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const { pathname } = request.nextUrl;
+  if (!data?.claims && PRIVATE_PATH.test(pathname)) {
+    const login = new URL("/login", request.url);
+    login.searchParams.set("next", pathname);
+    const redirect = NextResponse.redirect(login);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
   return response;
 }
 
